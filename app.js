@@ -417,7 +417,7 @@ function setTab(t) {
   renderTab();
 }
 function renderTab() {
-  ({ now: renderNow, today: renderToday, daily: renderDaily, quran: renderQuran, tools: renderTools, mine: renderMine, library: renderLibrary, month: renderMonth, events: renderEvents, stats: renderStats, settings: renderSettings })[state.tab]();
+  ({ now: renderNow, today: renderToday, daily: renderDaily, ramadan: renderRamadan, quran: renderQuran, tools: renderTools, mine: renderMine, library: renderLibrary, month: renderMonth, events: renderEvents, stats: renderStats, settings: renderSettings })[state.tab]();
 }
 const saveSettings = () => store.save("settings");
 const isFav = (id) => (store.settings.favs || []).includes(id);
@@ -491,13 +491,16 @@ const BOOKS = [
   [/مفتاح الجنات/, "مفتاح الجنات"], [/وسائل الشيعة/, "وسائل الشيعة"], [/ضياء الصالحين/, "ضياء الصالحين"],
   [/زاد المعاد/, "زاد المعاد"], [/فلاح السائل/, "فلاح السائل"], [/تعقيب الصلوات/, "أدعية التعقيب"],
   [/جمال الأسبوع/, "جمال الأسبوع"], [/كفعمي/, "مصباح الكفعمي"], [/إقبال الأعمال/, "إقبال الأعمال"],
+  [/منهاج الجنان/, "منهاج الجنان"],
 ];
 const booksOf = (src) => BOOKS.filter(([re]) => re.test(src || "")).map(([, n]) => n);
 function srcHTML(src) {
   if (!src) return "";
   const b = booksOf(src);
   if (!b.length) return `<div class="item-src">📖 ${esc(src)}</div>`;
-  return `<div class="item-src chips">${b.map((n) => `<span class="src-chip">${n}</span>`).join("")}<button class="src-more" title="${esc(src)}">التفاصيل</button><span class="src-full" hidden>${esc(src)}</span></div>`;
+  // منهاج الجنان مصوَّر: رقم الصفحة ظاهر في الشارة ليُرجع إليه مباشرة
+  const pg = (n) => (n === "منهاج الجنان" ? ` ص ${(src.match(/منهاج الجنان[^؛]*?ص ([٠-٩–]+)/) || [])[1] || ""}` : "");
+  return `<div class="item-src chips">${b.map((n) => `<span class="src-chip">${n}${pg(n)}</span>`).join("")}<button class="src-more" title="${esc(src)}">التفاصيل</button><span class="src-full" hidden>${esc(src)}</span></div>`;
 }
 
 function progressHTML(st, label) {
@@ -534,6 +537,8 @@ function renderToday() {
   for (const ev of events.filter((e) => e.kind !== "plain")) {
     html += `<div class="banner ${ev.kind}"><span class="kdot ${ev.kind}"></span><div><b>${esc(ev.title)}</b>${ev.note ? `<small>${esc(ev.note)}</small>` : ""}${ev.kind === "personal" ? `<small>يُستحب له قراءة الفاتحة والتصدق وصلاة الهدية.</small>` : ""}</div></div>`;
   }
+  // في شهر رمضان: رابط إلى برنامج اليوم المرتب على الأوقات
+  if (DATA.ramadan && hijri(d).m === 9) html += `<button type="button" class="ram-link" data-goto="ramadan">🏮 <b>برنامج اليوم ${ar(hijri(d).d)} من شهر رمضان</b><small>مرتبًا على الإفطار والليلة والسحر والنهار، من كتاب منهاج الجنان</small><span>←</span></button>`;
   const label = sameDay(d, today()) ? "إنجاز أعمال اليوم" : `إنجاز أعمال يوم ${WEEKDAYS[d.getDay()]}`;
   html += progressHTML(st, label);
   if (!dayGroups.length) html += `<p class="search-info">لا أعمال خاصة بهذا اليوم. انظر تبويب «الأعمال اليومية».</p>`;
@@ -1677,6 +1682,12 @@ function buildSearchIndex() {
       add(v.night, `${mo.name} — ليلة ${d === "last" ? "آخر يوم" : ar(d)} (${v.title})`);
     }
     for (const r of mo.rules || []) add(r.items, `${mo.name} — ${r.title}`);
+  }
+  const R = DATA.ramadan;
+  if (R) {
+    for (const list of Object.values(R.common)) add(list, "برنامج رمضان (منهاج الجنان)");
+    for (const [n, v] of Object.entries(R.nights)) add(v.items, `برنامج رمضان — ليلة ${ar(n)}`);
+    for (const [n, v] of Object.entries(R.days)) add(v.items, `برنامج رمضان — يوم ${ar(n)}`);
   }
   return list;
 }

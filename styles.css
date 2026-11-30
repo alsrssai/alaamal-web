@@ -738,3 +738,44 @@ body { background: var(--bg-grad) fixed, var(--bg); line-height: 1.7; }
 :root[data-theme="dark"] .banner.wafat { background: #2c1a1a; }
 :root[data-theme="dark"] .group.occasion .group-head { background: rgba(212, 166, 74, .12); }
 .tabs button { padding: 9px 11px; font-size: .95em; }
+
+/* ---------- برنامج رمضان ---------- */
+.ram-hero {
+  background: var(--hero); color: #f3e9dc; border-radius: 16px; padding: 16px 18px 12px;
+  margin-bottom: 16px; box-shadow: var(--shadow);
+}
+.ram-title { display: flex; flex-direction: column; gap: 2px; }
+.ram-title small { color: #e0b866; font-weight: 600; }
+.ram-title b { font-size: 1.35em; }
+.ram-title span { color: #e0cdb8; font-size: .85em; }
+.ram-days { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin: 12px 0 8px; }
+.ram-days button {
+  border: 1px solid rgba(224, 184, 102, .35); background: rgba(0, 0, 0, .18); color: #f3e9dc;
+  border-radius: 8px; padding: 5px 0; font: inherit; font-size: .9em; cursor: pointer; position: relative;
+}
+.ram-days button:hover { border-color: #e0b866; }
+.ram-days button.qadr { border-color: #e0b866; }
+.ram-days button.qadr::after { content: "✦"; position: absolute; top: -1px; inset-inline-end: 3px; font-size: .6em; color: #e0b866; }
+.ram-days button.today { box-shadow: inset 0 -3px 0 #e0b866; }
+.ram-days button.on { background: #e0b866; color: #2a1010; font-weight: 700; border-color: #e0b866; }
+.ram-days button.on.qadr::after { color: #7f1d1d; }
+.ram-book { font-size: .8em; color: #e0cdb8; }
+.ram-book .src-more { color: #e0b866; background: none; border: 1px solid rgba(224, 184, 102, .5); border-radius: 6px; font: inherit; padding: 0 6px; cursor: pointer; }
+.ram-book .src-full { display: block; margin-top: 6px; line-height: 1.7; }
+.ram-book .src-full[hidden] { display: none; }
+.ram-part {
+  margin: 18px 4px 8px; color: var(--accent); font-weight: 700; font-size: 1.02em;
+  border-bottom: 2px solid var(--accent-soft); padding-bottom: 4px;
+}
+.ram-link {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: start; cursor: pointer;
+  background: var(--hero); color: #f3e9dc; border: none; border-radius: 14px; padding: 12px 16px;
+  margin-bottom: 14px; font: inherit; box-shadow: var(--shadow);
+}
+.ram-link b { white-space: nowrap; }
+.ram-link small { color: #e0cdb8; flex: 1; font-size: .82em; }
+.ram-link span { color: #e0b866; font-weight: 700; }
+@media (max-width: 560px) {
+  .ram-days { grid-template-columns: repeat(6, 1fr); }
+  .ram-link { flex-wrap: wrap; }
+}

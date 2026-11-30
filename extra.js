@@ -626,3 +626,87 @@ function initExtra() {
   wait();
 }
 if (document.readyState === "complete") initExtra(); else window.addEventListener("load", initExtra);
+
+/* ====================== برنامج رمضان اليومي (منهاج الجنان) ====================== */
+// اليوم المعروض: اليوم المختار في الترويسة إن كان في شهر رمضان، وإلا يوم يُختار من رمضان القادم
+const ramState = { day: 1 };
+function ramadanTarget() {
+  const h = hijri(state.date);
+  if (h.m === 9) {
+    const start = addDays(state.date, -(h.d - 1));
+    return { n: h.d, date: state.date, start, len: hijriMonth(state.date).len, inRam: true, y: h.y };
+  }
+  const y = h.m < 9 ? h.y : h.y + 1;
+  const near = addDays(state.date, Math.round(((y * 12 + 9) - (h.y * 12 + h.m)) * 29.53) - h.d + 1);
+  const start = monthStart(y, 9, near);
+  const len = hijriMonth(start).len;
+  const n = Math.min(ramState.day, len);
+  return { n, date: addDays(start, n - 1), start, len, inRam: false, y };
+}
+/** أقسام برنامج اليوم n مرتبة على الوقت: الليلة أولًا (تسبق نهارها) ثم النهار */
+function ramadanSections(n, date, len) {
+  const R = DATA.ramadan, C = R.common;
+  const night = R.nights[n] || { items: [] }, day = R.days[n] || { items: [] };
+  const isLastFriday = date.getDay() === 5 && n + 7 > len;
+  const S = [
+    { part: "night", key: "n", icon: "🌙", title: night.title ? `ليلة ${ar(n)}: ${night.title}` : `أعمال خاصة بليلة ${ar(n)}`, items: night.items, open: true, cls: "night" },
+  ];
+  if (night.qadr) S.push({ part: "night", key: "qadr", icon: "✨", title: "الأعمال المشتركة بين ليالي القدر الثلاث", items: C.qadr, open: true, cls: "night" });
+  // الليلة التاسعة والعشرون: يُعمل فيها عمل الليلة الأخيرة احتمالًا (منهاج الجنان ص ٤٦٦)
+  if (n === 29) S.push({ part: "night", key: "n30", icon: "🌒", title: len === 29 ? "أعمال الليلة الأخيرة من الشهر" : "أعمال الليلة الأخيرة (احتمالًا، لعل الشهر ينقص)", items: R.nights[30].items.filter((it) => !/^mj_(nd|ns|na|l10s|l10b)30$/.test(it.id)), open: len === 29, cls: "night" });
+  if (n >= 21) S.push({ part: "night", key: "l10", icon: "🔟", title: "أعمال كل ليلة من العشر الأواخر", items: C.last10 });
+  S.push(
+    { part: "night", key: "iftar", icon: "🌅", title: "عند الغروب والإفطار", items: C.iftar },
+    { part: "night", key: "night", icon: "🌌", title: "أعمال كل ليلة من شهر رمضان", items: C.night },
+    { part: "night", key: "sahar", icon: "🕯️", title: "أعمال السحر", items: C.sahar },
+    { part: "day", key: "d", icon: "☀️", title: day.title ? `يوم ${ar(n)}: ${day.title}` : `أعمال خاصة بيوم ${ar(n)}`, items: [...day.items, ...(isLastFriday ? C.lastFriday : []), ...(n === 29 && len === 29 ? R.days[30].items.filter((it) => /^mj_d30_/.test(it.id)) : [])], open: true },
+    { part: "day", key: "day", icon: "🌤️", title: "أعمال كل يوم من شهر رمضان", items: C.day },
+    { part: "day", key: "fard", icon: "🕌", title: "عقيب كل فريضة", items: C.fard },
+    { part: "day", key: "always", icon: "📿", title: "كل يوم وليلة", items: C.always },
+  );
+  return S.filter((s) => s.items.length);
+}
+function renderRamadan() {
+  const sec = $("#tab-ramadan");
+  if (!DATA.ramadan) { sec.innerHTML = `<p class="empty-note">لا يوجد برنامج رمضان في هذه النسخة.</p>`; return; }
+  const T = ramadanTarget();
+  const { n, date, len } = T;
+  const secs = ramadanSections(n, date, len);
+  const ids = new Set(secs.flatMap((s) => s.items).map((it) => it.id));
+  const done = [...ids].filter((id) => store.isDone(date, id)).length;
+  const pct = ids.size ? Math.round((done / ids.size) * 100) : 0;
+  const th = hijri(today());
+  const todayN = th.m === 9 && th.y === T.y ? th.d : 0;
+  const prev = addDays(date, -1);
+  let html = `<div class="ram-hero">
+    <div class="ram-title"><small>${T.inRam ? "برنامج أعمال شهر رمضان" : `برنامج رمضان ${ar(T.y)}هـ`}</small><b>اليوم ${ar(n)} من شهر رمضان</b>
+      <span>${WEEKDAYS[date.getDay()]} ${gregText(date)} · ليلته تبدأ من مغرب ${WEEKDAYS[prev.getDay()]} ${gregText(prev)}</span></div>
+    <div class="ram-days">${Array.from({ length: len }, (_, i) => i + 1).map((k) => {
+      const q = DATA.ramadan.nights[k]?.qadr;
+      return `<button type="button" data-ramday="${k}" class="${k === n ? "on" : ""}${k === todayN ? " today" : ""}${q ? " qadr" : ""}" title="${q ? "ليلة قدر" : ""}">${ar(k)}</button>`;
+    }).join("")}</div>
+    <div class="ram-book">📖 من كتاب «منهاج الجنان في أعمال شهر رمضان» للسيد عباس الحسيني الكاشاني <button type="button" class="src-more">عن البرنامج</button><span class="src-full" hidden>${esc(DATA.ramadan.note)}</span></div>
+  </div>`;
+  if (!T.inRam) html += `<p class="search-info">لسنا في شهر رمضان الآن؛ اختر يومًا لترى برنامجه. علامات الإنجاز تُحفظ على تاريخه في رمضان القادم.</p>`;
+  html += progressHTML({ done, total: ids.size, pct }, `إنجاز برنامج اليوم ${ar(n)}`);
+  let part = "";
+  for (const s of secs) {
+    if (s.part !== part) { part = s.part; html += `<div class="ram-part">${part === "night" ? `🌙 الليلة ${ar(n)} — من المغرب إلى الفجر` : `☀️ نهار اليوم ${ar(n)} — من الفجر إلى المغرب`}</div>`; }
+    const key = `ram:${s.key}`;
+    const dn = s.items.filter((it) => store.isDone(date, it.id)).length;
+    const open = openSet.has(key) || (s.open && !openSet.has("!" + key));
+    html += `<details class="group fold ${s.cls || ""}" data-key="${key}" ${open ? "open" : ""}>
+      <summary class="group-head"><span class="ico">${s.icon}</span><h3>${esc(s.title)}</h3><span class="count">${ar(dn)}/${ar(s.items.length)}</span><span class="chev">▾</span></summary>
+      ${s.items.map((it) => itemHTML(it, date)).join("")}</details>`;
+  }
+  sec.innerHTML = html;
+  // حفظ حالة الطي (القسم المفتوح افتراضيًّا يُحفظ إغلاقه بعلامة !)
+  sec.querySelectorAll("details.fold").forEach((el) => el.addEventListener("toggle", () => {
+    const k = el.dataset.key;
+    if (el.open) { openSet.add(k); openSet.delete("!" + k); } else { openSet.delete(k); openSet.add("!" + k); }
+  }));
+  sec.querySelectorAll("[data-ramday]").forEach((b) => (b.onclick = () => {
+    const k = +b.dataset.ramday;
+    if (T.inRam) setDate(addDays(T.start, k - 1)); else { ramState.day = k; renderRamadan(); }
+  }));
+}
